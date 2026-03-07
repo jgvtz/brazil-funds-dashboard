@@ -23,12 +23,6 @@ from bdc_data import (
     get_nav_history, get_pik_trend, get_industry_summary,
 )
 
-st.set_page_config(
-    page_title="BDC Industry Monitor",
-    page_icon="🏦",
-    layout="wide",
-)
-
 # ═══════════════════════════════════════════════════════════════════════════════
 # STYLING
 # ═══════════════════════════════════════════════════════════════════════════════
