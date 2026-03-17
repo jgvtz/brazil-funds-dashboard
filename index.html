@@ -1,0 +1,595 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Markets">
+<meta name="theme-color" content="#000000">
+<title>Financial Performance Tracker</title>
+<style>
+  :root {
+    --bg: #000000;
+    --card-bg: #1c1c1e;
+    --section-bg: #1c1c1e;
+    --text: #ffffff;
+    --text-secondary: #8e8e93;
+    --text-tertiary: #636366;
+    --border: #2c2c2e;
+    --green: #30d158;
+    --red: #ff453a;
+    --blue: #0a84ff;
+    --safe-top: env(safe-area-inset-top, 0px);
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'SF Pro Text',
+                 'Helvetica Neue', Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    -webkit-font-smoothing: antialiased;
+    padding-top: var(--safe-top);
+    padding-bottom: var(--safe-bottom);
+    overscroll-behavior: none;
+  }
+
+  /* ── Header ─────────────────────────────────────────────── */
+  .header {
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    background: rgba(0,0,0,0.85);
+    -webkit-backdrop-filter: blur(20px);
+    backdrop-filter: blur(20px);
+    padding: 12px 16px 8px;
+    border-bottom: 0.5px solid var(--border);
+  }
+  .header h1 {
+    font-size: 28px;
+    font-weight: 700;
+    letter-spacing: -0.5px;
+  }
+  .header-meta {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 4px;
+  }
+  .header-meta .updated {
+    font-size: 12px;
+    color: var(--text-tertiary);
+  }
+  .header-meta .refresh-btn {
+    background: none;
+    border: none;
+    color: var(--blue);
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    padding: 4px 8px;
+    border-radius: 6px;
+    font-family: inherit;
+  }
+  .header-meta .refresh-btn:active {
+    opacity: 0.5;
+  }
+  .header-meta .refresh-btn.spinning .icon {
+    animation: spin 0.8s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* ── Search ──────────────────────────────────────────────── */
+  .search-wrap {
+    padding: 8px 16px;
+  }
+  .search-input {
+    width: 100%;
+    padding: 8px 12px;
+    border-radius: 10px;
+    border: none;
+    background: var(--card-bg);
+    color: var(--text);
+    font-size: 15px;
+    font-family: inherit;
+    outline: none;
+  }
+  .search-input::placeholder { color: var(--text-tertiary); }
+
+  /* ── Content ─────────────────────────────────────────────── */
+  .content {
+    padding: 0 0 100px;
+  }
+
+  /* ── Section ─────────────────────────────────────────────── */
+  .section {
+    margin-top: 4px;
+  }
+  .section-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 20px 16px 6px;
+  }
+  .section-title {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-secondary);
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+  }
+  .section-cols {
+    display: flex;
+    gap: 0;
+  }
+  .section-cols span {
+    font-size: 10px;
+    font-weight: 600;
+    color: var(--text-tertiary);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    width: 62px;
+    text-align: right;
+  }
+
+  /* ── Row ──────────────────────────────────────────────────── */
+  .row-group {
+    background: var(--card-bg);
+    border-radius: 12px;
+    margin: 0 16px;
+    overflow: hidden;
+  }
+  .row {
+    display: flex;
+    align-items: center;
+    padding: 12px 14px;
+    border-bottom: 0.5px solid var(--border);
+    transition: background 0.15s;
+  }
+  .row:last-child { border-bottom: none; }
+  .row:active { background: #2c2c2e; }
+
+  .row-left {
+    flex: 1;
+    min-width: 0;
+  }
+  .row-name {
+    font-size: 15px;
+    font-weight: 600;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .row-sub {
+    font-size: 12px;
+    color: var(--text-tertiary);
+    margin-top: 1px;
+    display: flex;
+    gap: 6px;
+    align-items: center;
+  }
+  .row-ticker {
+    color: var(--text-secondary);
+    font-weight: 500;
+  }
+  .row-price {
+    font-variant-numeric: tabular-nums;
+  }
+
+  .row-right {
+    display: flex;
+    gap: 0;
+    flex-shrink: 0;
+  }
+  .chg-cell {
+    width: 62px;
+    text-align: right;
+    font-size: 13px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+  .chg-cell.pos { color: var(--green); }
+  .chg-cell.neg { color: var(--red); }
+  .chg-cell.flat { color: var(--text-tertiary); }
+
+  /* ── Loading skeleton ────────────────────────────────────── */
+  .skeleton-row {
+    display: flex;
+    align-items: center;
+    padding: 14px;
+    border-bottom: 0.5px solid var(--border);
+    gap: 12px;
+  }
+  .skeleton-row:last-child { border-bottom: none; }
+  .skel {
+    background: #2c2c2e;
+    border-radius: 4px;
+    animation: pulse 1.5s ease-in-out infinite;
+  }
+  .skel-name { width: 100px; height: 16px; }
+  .skel-sub { width: 70px; height: 12px; margin-top: 4px; }
+  .skel-val { width: 52px; height: 16px; }
+  @keyframes pulse {
+    0%, 100% { opacity: 0.4; }
+    50% { opacity: 0.8; }
+  }
+
+  /* ── Error state ─────────────────────────────────────────── */
+  .error-banner {
+    margin: 12px 16px;
+    padding: 12px 14px;
+    background: #3a1c1c;
+    border-radius: 10px;
+    font-size: 13px;
+    color: var(--red);
+    display: none;
+  }
+
+  /* ── Empty state ─────────────────────────────────────────── */
+  .empty-state {
+    text-align: center;
+    padding: 60px 20px;
+    color: var(--text-tertiary);
+    font-size: 15px;
+    display: none;
+  }
+</style>
+</head>
+<body>
+
+<!-- Header -->
+<div class="header">
+  <h1>Markets</h1>
+  <div class="header-meta">
+    <span class="updated" id="lastUpdated">Loading...</span>
+    <button class="refresh-btn" id="refreshBtn" onclick="refreshData()">
+      <span class="icon">↻</span> Refresh
+    </button>
+  </div>
+</div>
+
+<!-- Search -->
+<div class="search-wrap">
+  <input type="text" class="search-input" id="searchInput" placeholder="Search ticker or name...">
+</div>
+
+<!-- Error banner -->
+<div class="error-banner" id="errorBanner"></div>
+
+<!-- Empty state for search -->
+<div class="empty-state" id="emptyState">No matching instruments found.</div>
+
+<!-- Main content -->
+<div class="content" id="content"></div>
+
+<script>
+// ═══════════════════════════════════════════════════════════════════════════
+// WATCHLIST CONFIGURATION
+// ═══════════════════════════════════════════════════════════════════════════
+const WATCHLIST = {
+  "US Equities": [
+    { ticker: "^GSPC", name: "S&P 500" },
+    { ticker: "^DJI", name: "Dow Jones" },
+    { ticker: "^IXIC", name: "Nasdaq" },
+    { ticker: "^RUT", name: "Russell 2000" },
+    { ticker: "^VIX", name: "VIX" },
+  ],
+  "Brazil": [
+    { ticker: "^BVSP", name: "Ibovespa" },
+    { ticker: "EWZ", name: "Brazil ETF" },
+    { ticker: "BRL=X", name: "USD/BRL" },
+  ],
+  "International": [
+    { ticker: "^STOXX50E", name: "Euro Stoxx 50" },
+    { ticker: "^FTSE", name: "FTSE 100" },
+    { ticker: "^N225", name: "Nikkei 225" },
+    { ticker: "^HSI", name: "Hang Seng" },
+    { ticker: "EEM", name: "EM ETF" },
+  ],
+  "Rates & Bonds": [
+    { ticker: "^TNX", name: "US 10Y Yield" },
+    { ticker: "^TYX", name: "US 30Y Yield" },
+    { ticker: "^FVX", name: "US 5Y Yield" },
+    { ticker: "TLT", name: "20+ Yr Treasury" },
+    { ticker: "HYG", name: "High Yield Corp" },
+    { ticker: "LQD", name: "IG Corp Bond" },
+  ],
+  "Commodities": [
+    { ticker: "GC=F", name: "Gold" },
+    { ticker: "SI=F", name: "Silver" },
+    { ticker: "CL=F", name: "Crude Oil WTI" },
+    { ticker: "NG=F", name: "Natural Gas" },
+  ],
+  "Currencies": [
+    { ticker: "DX-Y.NYB", name: "US Dollar Index" },
+    { ticker: "EURUSD=X", name: "EUR/USD" },
+    { ticker: "JPY=X", name: "USD/JPY" },
+    { ticker: "GBPUSD=X", name: "GBP/USD" },
+  ],
+  "Crypto": [
+    { ticker: "BTC-USD", name: "Bitcoin" },
+    { ticker: "ETH-USD", name: "Ethereum" },
+  ],
+};
+
+// ═══════════════════════════════════════════════════════════════════════════
+// STATE
+// ═══════════════════════════════════════════════════════════════════════════
+let marketData = {};
+let isLoading = false;
+
+// ═══════════════════════════════════════════════════════════════════════════
+// YAHOO FINANCE API (via query2.finance.yahoo.com)
+// ═══════════════════════════════════════════════════════════════════════════
+
+function getAllTickers() {
+  const tickers = [];
+  for (const items of Object.values(WATCHLIST)) {
+    for (const item of items) {
+      tickers.push(item.ticker);
+    }
+  }
+  return [...new Set(tickers)];
+}
+
+async function fetchQuotes(tickers) {
+  // Use Yahoo Finance v8 quote endpoint via CORS proxy or direct
+  const symbols = tickers.join(",");
+  const url = `https://query1.finance.yahoo.com/v8/finance/chart/${tickers[0]}?interval=1d&range=1d`;
+
+  // Fetch each ticker individually since v8 chart API is per-symbol
+  const results = {};
+  const batchSize = 5;
+
+  for (let i = 0; i < tickers.length; i += batchSize) {
+    const batch = tickers.slice(i, i + batchSize);
+    const promises = batch.map(ticker => fetchSingleQuote(ticker));
+    const batchResults = await Promise.allSettled(promises);
+
+    batchResults.forEach((result, idx) => {
+      if (result.status === "fulfilled" && result.value) {
+        results[batch[idx]] = result.value;
+      }
+    });
+  }
+
+  return results;
+}
+
+async function fetchSingleQuote(ticker) {
+  try {
+    // Fetch YTD range to compute all metrics
+    const now = new Date();
+    const ytdStart = new Date(now.getFullYear(), 0, 1);
+    const period1 = Math.floor((ytdStart.getTime() - 10 * 86400000) / 1000); // 10 days buffer before Jan 1
+    const period2 = Math.floor(now.getTime() / 1000) + 86400;
+
+    const url = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(ticker)}?period1=${period1}&period2=${period2}&interval=1d`;
+
+    const resp = await fetch(url);
+    if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+
+    const data = await resp.json();
+    const result = data.chart.result[0];
+    const meta = result.meta;
+    const timestamps = result.timestamp;
+    const closes = result.indicators.quote[0].close;
+
+    if (!timestamps || !closes || closes.length < 2) return null;
+
+    // Clean: remove nulls
+    const prices = [];
+    for (let i = 0; i < timestamps.length; i++) {
+      if (closes[i] != null) {
+        prices.push({ ts: timestamps[i] * 1000, close: closes[i] });
+      }
+    }
+    if (prices.length < 2) return null;
+
+    const lastPrice = prices[prices.length - 1].close;
+    const lastTs = prices[prices.length - 1].ts;
+    const prevClose = prices[prices.length - 2].close;
+
+    // Day change
+    const dayChg = ((lastPrice / prevClose) - 1) * 100;
+
+    // MTD: find last price before start of current month
+    const mtdStart = new Date(now.getFullYear(), now.getMonth(), 1);
+    let mtdBase = null;
+    for (let i = prices.length - 1; i >= 0; i--) {
+      if (prices[i].ts < mtdStart.getTime()) {
+        mtdBase = prices[i].close;
+        break;
+      }
+    }
+    const mtdChg = mtdBase ? ((lastPrice / mtdBase) - 1) * 100 : dayChg;
+
+    // YTD: find last price before start of current year
+    const ytdStartTs = ytdStart.getTime();
+    let ytdBase = null;
+    for (let i = prices.length - 1; i >= 0; i--) {
+      if (prices[i].ts < ytdStartTs) {
+        ytdBase = prices[i].close;
+        break;
+      }
+    }
+    let ytdChg = 0;
+    if (ytdBase) {
+      ytdChg = ((lastPrice / ytdBase) - 1) * 100;
+    } else if (prices.length > 1) {
+      ytdChg = ((lastPrice / prices[0].close) - 1) * 100;
+    }
+
+    return {
+      price: lastPrice,
+      lastDate: new Date(lastTs),
+      dayChg,
+      mtdChg,
+      ytdChg,
+      currency: meta.currency || "USD",
+    };
+  } catch (e) {
+    console.warn(`Failed to fetch ${ticker}:`, e.message);
+    return null;
+  }
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// RENDERING
+// ═══════════════════════════════════════════════════════════════════════════
+
+function formatPrice(price, ticker) {
+  if (price >= 10000) return price.toLocaleString("en-US", { maximumFractionDigits: 0 });
+  if (price >= 1) return price.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  return price.toLocaleString("en-US", { minimumFractionDigits: 4, maximumFractionDigits: 4 });
+}
+
+function formatChg(val) {
+  if (val == null || isNaN(val)) return '<span class="chg-cell flat">—</span>';
+  const cls = Math.abs(val) < 0.005 ? "flat" : val > 0 ? "pos" : "neg";
+  const sign = val > 0 ? "+" : "";
+  return `<span class="chg-cell ${cls}">${sign}${val.toFixed(2)}%</span>`;
+}
+
+function renderSkeleton() {
+  const content = document.getElementById("content");
+  let html = "";
+  for (const [section, items] of Object.entries(WATCHLIST)) {
+    html += `
+      <div class="section">
+        <div class="section-header">
+          <span class="section-title">${section}</span>
+          <div class="section-cols">
+            <span>Day</span><span>MTD</span><span>YTD</span>
+          </div>
+        </div>
+        <div class="row-group">`;
+    for (const item of items) {
+      html += `
+          <div class="skeleton-row">
+            <div style="flex:1"><div class="skel skel-name"></div><div class="skel skel-sub" style="margin-top:6px"></div></div>
+            <div class="skel skel-val"></div>
+            <div class="skel skel-val" style="margin-left:10px"></div>
+            <div class="skel skel-val" style="margin-left:10px"></div>
+          </div>`;
+    }
+    html += `</div></div>`;
+  }
+  content.innerHTML = html;
+}
+
+function renderData(filter = "") {
+  const content = document.getElementById("content");
+  const emptyState = document.getElementById("emptyState");
+  const lowerFilter = filter.toLowerCase();
+  let html = "";
+  let anyVisible = false;
+
+  for (const [section, items] of Object.entries(WATCHLIST)) {
+    const filteredItems = items.filter(item =>
+      item.name.toLowerCase().includes(lowerFilter) ||
+      item.ticker.toLowerCase().includes(lowerFilter)
+    );
+
+    if (filteredItems.length === 0) continue;
+    anyVisible = true;
+
+    html += `
+      <div class="section">
+        <div class="section-header">
+          <span class="section-title">${section}</span>
+          <div class="section-cols">
+            <span>Day</span><span>MTD</span><span>YTD</span>
+          </div>
+        </div>
+        <div class="row-group">`;
+
+    for (const item of filteredItems) {
+      const d = marketData[item.ticker];
+      const priceStr = d ? formatPrice(d.price, item.ticker) : "—";
+      const dayHtml = d ? formatChg(d.dayChg) : formatChg(null);
+      const mtdHtml = d ? formatChg(d.mtdChg) : formatChg(null);
+      const ytdHtml = d ? formatChg(d.ytdChg) : formatChg(null);
+
+      html += `
+          <div class="row">
+            <div class="row-left">
+              <div class="row-name">${item.name}</div>
+              <div class="row-sub">
+                <span class="row-ticker">${item.ticker}</span>
+                <span class="row-price">${priceStr}</span>
+              </div>
+            </div>
+            <div class="row-right">
+              ${dayHtml}${mtdHtml}${ytdHtml}
+            </div>
+          </div>`;
+    }
+
+    html += `</div></div>`;
+  }
+
+  content.innerHTML = html;
+  emptyState.style.display = anyVisible ? "none" : "block";
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// DATA LOADING
+// ═══════════════════════════════════════════════════════════════════════════
+
+async function loadData() {
+  if (isLoading) return;
+  isLoading = true;
+
+  const btn = document.getElementById("refreshBtn");
+  btn.classList.add("spinning");
+
+  try {
+    const tickers = getAllTickers();
+    renderSkeleton();
+
+    const results = await fetchQuotes(tickers);
+    marketData = results;
+
+    const now = new Date();
+    document.getElementById("lastUpdated").textContent =
+      `Updated ${now.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}`;
+
+    renderData(document.getElementById("searchInput").value);
+    document.getElementById("errorBanner").style.display = "none";
+  } catch (e) {
+    const banner = document.getElementById("errorBanner");
+    banner.textContent = `Failed to load data: ${e.message}`;
+    banner.style.display = "block";
+  } finally {
+    isLoading = false;
+    btn.classList.remove("spinning");
+  }
+}
+
+function refreshData() {
+  loadData();
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// SEARCH
+// ═══════════════════════════════════════════════════════════════════════════
+
+document.getElementById("searchInput").addEventListener("input", (e) => {
+  renderData(e.target.value);
+});
+
+// ═══════════════════════════════════════════════════════════════════════════
+// INIT
+// ═══════════════════════════════════════════════════════════════════════════
+
+loadData();
+
+// Auto-refresh every 5 minutes
+setInterval(loadData, 5 * 60 * 1000);
+</script>
+</body>
+</html>
